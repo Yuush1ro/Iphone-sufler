@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Суфлёр">
+<meta name="theme-color" content="#0d0f12">
+<title>Суфлёр</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0f12;--panel:#181b20;--line:#2b3038;--ink:#f4f5f7;--mut:#9ba3ad;--rec:#ff3b30;--acc:#ffd60a;--fs:40px;--ph:45%;--op:.55;--rl:18%;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+
+#edit{max-width:760px;margin:0 auto;padding:calc(16px + var(--sat)) 16px calc(24px + var(--sab));display:flex;flex-direction:column;gap:16px;min-height:100%}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}
+#stats{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:38vh;flex:1;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:17px;line-height:1.5}
+.set{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:30px;margin:0}
+.row output{color:var(--mut);font-variant-numeric:tabular-nums}
+.seg{display:flex;background:#0f1114;border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;padding:6px 12px;min-height:38px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:#2f343d;color:var(--ink)}
+.sw{width:51px;height:31px;appearance:none;-webkit-appearance:none;background:#3a3f48;border-radius:20px;position:relative;margin:0;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw:checked{background:#34c759}
+.sw:checked::after{transform:translateX(20px)}
+.go{border:0;background:var(--rec);color:#fff;font-weight:600;font-size:18px;border-radius:14px;min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px}
+.go i{width:14px;height:14px;border-radius:50%;background:#fff}
+.note{color:var(--mut);font-size:14px;margin:0}
+
+#studio{position:fixed;inset:0;background:#000;overflow:hidden}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mir{transform:scaleX(-1)}
+#prompt{position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + var(--ph));background:rgba(0,0,0,var(--op));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+#track{position:absolute;left:0;right:0;top:calc(var(--sat) + var(--rl));will-change:transform}
+#text{font-size:var(--fs);line-height:1.3;font-weight:600;padding:0 20px 0 36px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#text p{margin:0 0 .6em;white-space:pre-line}
+#text.mir{transform:scaleX(-1)}
+#band{position:absolute;left:0;right:0;top:calc(var(--sat) + var(--rl));height:calc(var(--fs) * 1.3);background:rgba(255,214,10,.12);pointer-events:none}
+#band::before{content:"";position:absolute;left:10px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:14px solid var(--acc);border-right:0}
+
+#bar{position:absolute;left:0;right:0;bottom:0;padding:32px 16px calc(14px + var(--sab));background:linear-gradient(transparent,rgba(0,0,0,.75));display:grid;gap:14px}
+#info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-variant-numeric:tabular-nums}
+#time,#spd,#pp{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.5);padding:0 12px;min-height:34px;border-radius:9px;border:0;color:#fff}
+#time i{width:9px;height:9px;border-radius:50%;background:#8a8f96}
+.on #time i{background:var(--rec);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+#pp svg{width:16px;height:16px;fill:#fff}
+#ctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;max-width:460px;width:100%;margin:0 auto}
+.ib{width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.18);display:grid;place-items:center;padding:0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ib svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ib:disabled{opacity:.3}
+#rec{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:none;display:grid;place-items:center;padding:0}
+#rec span{width:62px;height:62px;border-radius:50%;background:var(--rec);transition:all .2s}
+.on #rec span{width:30px;height:30px;border-radius:7px}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:150px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.7);pointer-events:none}
+#err{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);max-width:460px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px}
+#err p{margin:0}
+.btn{border:0;border-radius:12px;min-height:50px;padding:0 18px;font-weight:600;background:#2f343d}
+.btn.pri{background:var(--acc);color:#111}
+
+#review{position:fixed;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;gap:12px;padding:calc(12px + var(--sat)) 16px calc(16px + var(--sab))}
+#review video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000;border-radius:12px}
+#review .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;width:100%;margin:0 auto}
+#review .note{text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<main id="edit">
+  <header>
+    <h1>Суфлёр</h1>
+    <span id="stats"></span>
+  </header>
+  <textarea id="script" aria-label="Текст для суфлёра" spellcheck="false">Привет! Это пример текста для суфлёра. Замените его своим сценарием.
+
+Нажмите красную кнопку: после отсчёта начнётся запись, и текст поплывёт вверх. Читайте строку, отмеченную жёлтой стрелкой.
+
+Коснитесь текста, чтобы поставить прокрутку на паузу. Проведите пальцем вверх или вниз, чтобы перемотать.
+
+Скорость меняется кнопками «минус» и «плюс» прямо во время записи.
+
+Когда закончите, нажмите кнопку ещё раз. Видео откроется для просмотра, и его можно сохранить в «Фото».</textarea>
+
+  <div class="set">
+    <label class="row">Размер текста <output id="v-fs"></output><input type="range" id="fs" min="20" max="96" step="2"></label>
+    <label class="row">Скорость прокрутки <output id="v-speed"></output><input type="range" id="speed" min="1" max="20" step="1"></label>
+    <label class="row">Высота окна с текстом <output id="v-ph"></output><input type="range" id="ph" min="20" max="100" step="5"></label>
+    <label class="row">Затемнение под текстом <output id="v-op"></output><input type="range" id="op" min="0" max="90" step="5"></label>
+    <div class="row">Обратный отсчёт
+      <div class="seg" data-k="cd" role="group" aria-label="Обратный отсчёт"><button type="button" data-v="0">Нет</button><button type="button" data-v="3">3 с</button><button type="button" data-v="5">5 с</button></div>
+    </div>
+    <label class="row">Прокрутка стартует вместе с записью <input type="checkbox" class="sw" id="auto"></label>
+    <label class="row">Зеркальный текст (для стекла суфлёра) <input type="checkbox" class="sw" id="mirror"></label>
+  </div>
+
+  <button type="button" class="go" id="open"><i></i>Открыть камеру</button>
+  <p class="note">Текст в видео не попадает. Касание текста ставит прокрутку на паузу, свайп перематывает. Текст и настройки сохраняются в этом браузере.</p>
+</main>
+
+<section id="studio" hidden>
+  <video id="cam" autoplay muted playsinline></video>
+  <div id="prompt" aria-label="Текст суфлёра, коснитесь для паузы">
+    <div id="band"></div>
+    <div id="track"><div id="text"></div></div>
+  </div>
+  <div id="count" hidden></div>
+  <div id="err" hidden>
+    <p id="errt"></p>
+    <button type="button" class="btn pri" id="retry">Попробовать снова</button>
+  </div>
+  <div id="bar">
+    <div id="info">
+      <span id="time"><i></i><b>00:00</b></span>
+      <span id="spd"></span>
+      <button type="button" id="pp"></button>
+    </div>
+    <div id="ctl">
+      <button type="button" class="ib" id="back" aria-label="К тексту"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="ib" id="slow" aria-label="Медленнее"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button type="button" id="rec" aria-label="Запись"><span></span></button>
+      <button type="button" class="ib" id="fast" aria-label="Быстрее"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button type="button" class="ib" id="flip" aria-label="Сменить камеру"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section id="review" hidden>
+  <video id="play" controls playsinline></video>
+  <p class="note">В меню «Поделиться» выберите «Сохранить видео», чтобы оно попало в «Фото».</p>
+  <div class="btns">
+    <button type="button" class="btn" id="again">Удалить и переснять</button>
+    <button type="button" class="btn pri" id="save">Сохранить</button>
+  </div>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const KEY = 'teleprompter.v1';
+const S = {text:'', fs:40, speed:5, ph:45, op:55, cd:3, auto:true, mirror:false, cam:'user'};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const plural = (n, f) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b > 1 && b < 5 ? f[1] : f[2]; };
+
+const studio = $('#studio'), textEl = $('#text'), track = $('#track'), prompt = $('#prompt'), ta = $('#script');
+let stream = null, rec = null, chunks = [], tick = 0, t0 = 0, raf = 0, last = 0, lock = null;
+let running = false, pos = 0, max = 0, drag = null, counting = null, blob = null, url = '', name = '';
+
+/* ---------- editor ---------- */
+if (S.text) ta.value = S.text; else S.text = ta.value;
+function stats() {
+  const w = (S.text.match(/\S+/g) || []).length;
+  $('#stats').textContent = w + ' ' + plural(w, ['слово', 'слова', 'слов']) + ' · ≈ ' + fmt(w / 130 * 60);
+}
+ta.addEventListener('input', () => { S.text = ta.value; save(); stats(); });
+stats();
+
+const units = {fs:' px', speed:'', ph:' %', op:' %'};
+for (const k of Object.keys(units)) {
+  const i = $('#' + k), o = $('#v-' + k);
+  i.value = S[k];
+  const upd = () => { S[k] = +i.value; o.textContent = S[k] + units[k]; save(); apply(); };
+  i.addEventListener('input', upd);
+  o.textContent = S[k] + units[k];
+}
+for (const k of ['auto', 'mirror']) {
+  const i = $('#' + k);
+  i.checked = S[k];
+  i.addEventListener('change', () => { S[k] = i.checked; save(); apply(); });
+}
+document.querySelectorAll('.seg').forEach(g => {
+  const k = g.dataset.k;
+  const sync = () => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v == S[k])));
+  sync();
+  g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S[k] = +b.dataset.v; save(); sync();
+  });
+});
+
+function apply() {
+  const r = document.documentElement.style;
+  r.setProperty('--fs', S.fs + 'px');
+  r.setProperty('--ph', S.ph + '%');
+  r.setProperty('--op', S.op / 100);
+  textEl.classList.toggle('mir', S.mirror);
+  $('#spd').textContent = 'Скорость ' + S.speed;
+}
+apply();
+
+/* ---------- prompt text & scrolling ---------- */
+function render() {
+  textEl.textContent = '';
+  for (const part of S.text.split(/\n\s*\n/)) {
+    const t = part.trim(); if (!t) continue;
+    const p = document.createElement('p'); p.textContent = t; textEl.append(p);
+  }
+}
+const ro = new ResizeObserver(() => { max = textEl.offsetHeight; pos = clamp(pos, 0, max); });
+ro.observe(textEl);
+
+const ICON_PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>';
+function updPlay() { $('#pp').innerHTML = running ? ICON_PAUSE + 'Пауза' : ICON_PLAY + 'Пуск'; }
+function setRun(v) { running = v; if (running && pos >= max) pos = 0; updPlay(); }
+
+function loop(t) {
+  raf = requestAnimationFrame(loop);
+  const dt = last ? Math.min((t - last) / 1000, 0.1) : 0; last = t;
+  if (running && !drag) {
+    pos += S.speed * S.fs * 0.22 * dt;
+    if (pos >= max) { pos = max; running = false; updPlay(); }
+  }
+  track.style.transform = 'translate3d(0,' + (-pos).toFixed(1) + 'px,0)';
+}
+
+prompt.addEventListener('pointerdown', e => {
+  drag = {y: e.clientY, p: pos, moved: false};
+  try { prompt.setPointerCapture(e.pointerId); } catch (err) {}
+});
+prompt.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const d = drag.y - e.clientY;
+  if (Math.abs(d) > 8) drag.moved = true;
+  if (drag.moved) pos = clamp(drag.p + d, 0, max);
+});
+prompt.addEventListener('pointerup', () => { if (drag && !drag.moved) setRun(!running); drag = null; });
+prompt.addEventListener('pointercancel', () => { drag = null; });
+$('#pp').addEventListener('click', () => setRun(!running));
+
+function speed(d) {
+  S.speed = clamp(S.speed + d, 1, 20);
+  $('#speed').value = S.speed; $('#v-speed').textContent = S.speed;
+  save(); apply();
+}
+$('#slow').addEventListener('click', () => speed(-1));
+$('#fast').addEventListener('click', () => speed(1));
+
+/* ---------- camera ---------- */
+function showErr(m) { $('#errt').textContent = m; $('#err').hidden = false; }
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; $('#cam').srcObject = null;
+}
+async function startCam() {
+  stopCam();
+  $('#err').hidden = true;
+  if (!window.isSecureContext) return showErr('Страница открыта не по https, поэтому Safari не даёт доступ к камере. Откройте её по ссылке, которая начинается с https://.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showErr('Этот браузер не даёт доступ к камере. Откройте страницу в Safari.');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: S.cam, width: {ideal: 1920}, height: {ideal: 1080}, frameRate: {ideal: 30}},
+      audio: true
+    });
+  } catch (e) {
+    const n = e && e.name;
+    return showErr(n === 'NotAllowedError'
+      ? 'Нет разрешения на камеру и микрофон. Откройте «Настройки → Приложения → Safari» и в пунктах «Камера» и «Микрофон» выберите «Спрашивать» или «Разрешить». Потом обновите страницу.'
+      : n === 'NotFoundError' ? 'Камера или микрофон не найдены.'
+      : 'Не удалось включить камеру: ' + ((e && e.message) || e));
+  }
+  const v = $('#cam');
+  v.srcObject = stream;
+  v.classList.toggle('mir', S.cam === 'user');
+  try { await v.play(); } catch (e) {}
+}
+$('#retry').addEventListener('click', startCam);
+$('#flip').addEventListener('click', () => { S.cam = S.cam === 'user' ? 'environment' : 'user'; save(); startCam(); });
+
+async function wake() {
+  try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {}
+}
+
+function openStudio() {
+  $('#edit').hidden = true; studio.hidden = false;
+  render(); pos = 0; running = false; updPlay(); last = 0;
+  max = textEl.offsetHeight;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  wake(); startCam();
+}
+function closeStudio() {
+  if (isRecording() || counting) return;
+  stopCam(); cancelAnimationFrame(raf); running = false;
+  if (lock) { lock.release().catch(() => {}); lock = null; }
+  studio.hidden = true; $('#edit').hidden = false;
+}
+$('#open').addEventListener('click', openStudio);
+$('#back').addEventListener('click', closeStudio);
+
+/* ---------- recording ---------- */
+const isRecording = () => rec && rec.state === 'recording';
+function setBusy(b) { $('#back').disabled = b; $('#flip').disabled = b; }
+
+function pickType() {
+  if (!window.MediaRecorder) return null;
+  const list = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (const t of list) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch (e) {} }
+  return '';
+}
+function makeRec(type) {
+  const base = type ? {mimeType: type} : {};
+  for (const o of [{...base, videoBitsPerSecond: 8e6, audioBitsPerSecond: 128e3}, base, {}]) {
+    try { return new MediaRecorder(stream, o); } catch (e) {}
+  }
+  return null;
+}
+function countdown(n) {
+  return new Promise(res => {
+    if (!n) return res(true);
+    const c = $('#count'); let k = n;
+    c.textContent = k; c.hidden = false;
+    const id = setInterval(() => {
+      k--;
+      if (k > 0) { c.textContent = k; return; }
+      clearInterval(id); c.hidden = true; counting = null; res(true);
+    }, 1000);
+    counting = () => { clearInterval(id); c.hidden = true; counting = null; res(false); };
+  });
+}
+
+async function recToggle() {
+  if (isRecording()) { rec.stop(); return; }
+  if (counting) { counting(); setBusy(false); return; }
+  if (!stream) return;
+  const type = pickType();
+  if (type === null) return showErr('Этот браузер не умеет записывать видео. Нужен Safari на iOS 14.3 или новее.');
+  setBusy(true);
+  if (!await countdown(S.cd)) return;
+  rec = makeRec(type);
+  if (!rec) { setBusy(false); return showErr('Не удалось запустить запись.'); }
+  chunks = [];
+  const mime = rec.mimeType || type || 'video/mp4';
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => finish(mime);
+  rec.start();
+  t0 = Date.now();
+  studio.classList.add('on');
+  $('#time b').textContent = '00:00';
+  tick = setInterval(() => { $('#time b').textContent = fmt((Date.now() - t0) / 1000); }, 250);
+  if (S.auto) setRun(true);
+}
+$('#rec').addEventListener('click', recToggle);
+
+function stamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes());
+}
+function finish(mime) {
+  clearInterval(tick);
+  studio.classList.remove('on');
+  setBusy(false); running = false; updPlay();
+  const t = mime.split(';')[0];
+  blob = new Blob(chunks, {type: t}); chunks = [];
+  if (!blob.size) return showErr('Запись получилась пустой. Попробуйте ещё раз.');
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(blob);
+  name = 'suflyor_' + stamp() + (t.includes('webm') ? '.webm' : '.mp4');
+  const v = $('#play'); v.src = url;
+  $('#review').hidden = false;
+}
+
+$('#save').addEventListener('click', async () => {
+  const f = new File([blob], name, {type: blob.type});
+  if (navigator.canShare && navigator.canShare({files: [f]})) {
+    try { await navigator.share({files: [f]}); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+});
+$('#again').addEventListener('click', () => {
+  const v = $('#play'); v.pause(); v.removeAttribute('src'); v.load();
+  if (url) URL.revokeObjectURL(url);
+  url = ''; blob = null;
+  $('#review').hidden = true;
+  pos = 0; running = false; updPlay();
+});
+
+/* ---------- system events & keys ---------- */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (isRecording()) rec.stop(); }
+  else if (!studio.hidden) wake();
+});
+document.addEventListener('keydown', e => {
+  if (studio.hidden || !$('#review').hidden) return;
+  const line = S.fs * 1.3;
+  switch (e.key) {
+    case ' ': case 'Enter': if (e.target.tagName === 'BUTTON') return; setRun(!running); break;
+    case 'ArrowUp': speed(1); break;
+    case 'ArrowDown': speed(-1); break;
+    case 'ArrowRight': case 'PageDown': pos = clamp(pos + line * 3, 0, max); break;
+    case 'ArrowLeft': case 'PageUp': pos = clamp(pos - line * 3, 0, max); break;
+    case 'r': case 'R': case 'к': case 'К': recToggle(); break;
+    default: return;
+  }
+  e.preventDefault();
+});
+}
+</script>
+</body>
+</html>
